@@ -9,7 +9,8 @@
  **********************************************************************/
 import { inject, injectable } from 'inversify';
 import { CLASSES } from '../../configs/inversify.types';
-import { By, Key, WebElement } from 'selenium-webdriver';
+import { By, error, Key, WebElement } from 'selenium-webdriver';
+import { InputBox } from 'monaco-page-objects';
 import { DriverHelper } from '../../utils/DriverHelper';
 import { Logger } from '../../utils/Logger';
 import { TIMEOUT_CONSTANTS } from '../../constants/TIMEOUT_CONSTANTS';
@@ -64,6 +65,46 @@ export class CommandPalette {
 		await this.driverHelper.wait(TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING);
 	}
 
+	async waitForDevfileTask(taskName: string, timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT): Promise<void> {
+		Logger.debug(`waiting for "${taskName}"`);
+
+		// the task picker snapshots tasks when opened, so reopen it while the devfile commands are being registered
+		await this.driverHelper.getDriver().wait(
+			async (): Promise<boolean> => {
+				try {
+					await this.openCommandPalette();
+					const input: InputBox = await InputBox.create(TIMEOUT_CONSTANTS.TS_SELENIUM_CLICK_ON_VISIBLE_ITEM);
+					await input.setText('>Tasks: Run Task');
+					await this.selectQuickPick('Tasks: Run Task', TIMEOUT_CONSTANTS.TS_SELENIUM_CLICK_ON_VISIBLE_ITEM);
+					await this.selectQuickPick('devfile', TIMEOUT_CONSTANTS.TS_SELENIUM_CLICK_ON_VISIBLE_ITEM);
+					await this.waitQuickPick(taskName, TIMEOUT_CONSTANTS.TS_SELENIUM_CLICK_ON_VISIBLE_ITEM);
+					return true;
+				} catch (err) {
+					if (!(err instanceof error.TimeoutError)) {
+						throw err;
+					}
+					return false;
+				} finally {
+					await this.closeCommandPalette();
+				}
+			},
+			timeout,
+			`The devfile command "${taskName}" was not found after reopening the run task list`
+		);
+	}
+
+	async waitQuickPick(label: string, timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT): Promise<void> {
+		Logger.debug(`waiting for "${label}"`);
+
+		await this.driverHelper.waitVisibility(this.getQuickPickLocator(label), timeout);
+	}
+
+	async selectQuickPick(label: string, timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT): Promise<void> {
+		Logger.debug(`selecting "${label}"`);
+
+		await this.driverHelper.waitAndClick(this.getQuickPickLocator(label), timeout);
+	}
+
 	/**
 	 * get all visible commands in the Command Palette
 	 *
@@ -110,5 +151,12 @@ export class CommandPalette {
 
 		await this.driverHelper.getDriver().actions().sendKeys(Key.ESCAPE).perform();
 		await this.driverHelper.waitDisappearance(CommandPalette.COMMAND_PALETTE_CONTAINER);
+	}
+
+	private getQuickPickLocator(label: string): By {
+		const labelLiteral: string = `concat('${label.replace(/'/g, (quote: string): string => `', "${quote}", '`)}', '')`;
+		return By.xpath(
+			`//div[@id="quickInput_list"]//div[@role="option" and .//a[contains(@class, "label-name") and normalize-space(.)=${labelLiteral}]]`
+		);
 	}
 }
