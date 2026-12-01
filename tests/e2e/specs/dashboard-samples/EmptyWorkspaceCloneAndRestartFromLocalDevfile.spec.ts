@@ -20,8 +20,7 @@ import { Dashboard } from '../../pageobjects/dashboard/Dashboard';
 import { RestartWorkspaceDialog } from '../../pageobjects/ide/RestartWorkspaceDialog';
 import { ExplorerView } from '../../pageobjects/ide/ExplorerView';
 import { expect } from 'chai';
-import { InputBox, QuickPickItem, ViewItem, ViewSection } from 'monaco-page-objects';
-import { DriverHelper } from '../../utils/DriverHelper';
+import { ViewItem, ViewSection } from 'monaco-page-objects';
 import { TIMEOUT_CONSTANTS } from '../../constants/TIMEOUT_CONSTANTS';
 import { CommandPalette } from '../../pageobjects/ide/CommandPalette';
 
@@ -36,7 +35,6 @@ suite(`Clone a project in ${stackName} and restart from local devfile ${BASE_TES
 	const dashboard: Dashboard = e2eContainer.get(CLASSES.Dashboard);
 	const restartWorkspaceDialog: RestartWorkspaceDialog = e2eContainer.get(CLASSES.RestartWorkspaceDialog);
 	const explorerView: ExplorerView = e2eContainer.get(CLASSES.ExplorerView);
-	const driverHelper: DriverHelper = e2eContainer.get(CLASSES.DriverHelper);
 	const commandPalette: CommandPalette = e2eContainer.get(CLASSES.CommandPalette);
 	/*
 	 * minimum devfile.yaml required by this test:
@@ -59,9 +57,9 @@ suite(`Clone a project in ${stackName} and restart from local devfile ${BASE_TES
 	 *       group:
 	 */
 	const gitCloneUrl: string = BASE_TEST_CONSTANTS.IS_CLUSTER_DISCONNECTED()
-		? 'https://gh.crw-qe.com/test-automation-only/ubi8/tree/ubi8-latest'
+		? 'https://gh.crw-qe.com/test-automation-only/public-repo-check'
 		: 'https://github.com/crw-qe/public-repo-check';
-	const projectName: string = BASE_TEST_CONSTANTS.IS_CLUSTER_DISCONNECTED() ? 'ubi8' : 'public-repo-check';
+	const projectName: string = 'public-repo-check';
 	const devfileTaskName: string = 'devfile: File list';
 
 	suiteSetup('Login', async function (): Promise<void> {
@@ -116,21 +114,7 @@ suite(`Clone a project in ${stackName} and restart from local devfile ${BASE_TES
 	});
 
 	test('Check devfile commands are visible in the run task list', async function (): Promise<void> {
-		await commandPalette.openCommandPalette();
-		const input: InputBox = await InputBox.create(TIMEOUT_CONSTANTS.TS_SELENIUM_CLICK_ON_VISIBLE_ITEM);
-		await input.setText('>Tasks: Run Task');
-		const runTaskItem: QuickPickItem | undefined = await input.findQuickPick('Tasks: Run Task');
-		expect(runTaskItem, 'The Tasks: Run Task command was not found').not.undefined;
-		await runTaskItem?.click();
-		await driverHelper.wait(TIMEOUT_CONSTANTS.TS_SELENIUM_WAIT_FOR_URL);
-
-		const devfileTask: QuickPickItem | undefined = await input.findQuickPick('devfile');
-		expect(devfileTask, 'The devfile task provider was not found').not.undefined;
-		await devfileTask?.click();
-		await driverHelper.wait(TIMEOUT_CONSTANTS.TS_SELENIUM_WAIT_FOR_URL);
-
-		const commandItem: QuickPickItem | undefined = await input.findQuickPick(devfileTaskName);
-		expect(commandItem, `The devfile command "${devfileTaskName}" was not found in the run task list`).not.undefined;
+		await commandPalette.waitForDevfileTask(devfileTaskName);
 	});
 
 	suiteTeardown('Open dashboard and close all other tabs', async function (): Promise<void> {
