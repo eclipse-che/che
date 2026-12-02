@@ -55,7 +55,6 @@ suite(`Test private quay.io images using credentials from User Preferences ${BAS
 	let originalContainerRunCapabilitiesSetting: string = '';
 	let containerRunCapabilitiesConfigured: boolean = false;
 	let containerRegistryAddAttempted: boolean = false;
-	let containerRegistryDeletionError: Error | undefined;
 
 	const buildPushAndRunImageScript: string = `
 set -e
@@ -169,37 +168,46 @@ podman run --rm "$IMG"
 		expect(output.stdout, 'Expected output from the private image was not found').to.contain('Hello from Kubedock!');
 	});
 
-	suiteTeardown('Delete quay.io credentials from User Preferences', async function (): Promise<void> {
+	const cleanupErrors: Error[] = [];
+	function registerCleanup(title: string, cleanup: () => void | Promise<void>): void {
+		suiteTeardown(title, async function (): Promise<void> {
+			Logger.info(`Suite teardown: ${title}`);
+			try {
+				await cleanup();
+			} catch (e) {
+				const cleanupError: Error = e instanceof Error ? e : new Error(String(e));
+				cleanupErrors.push(new Error(`${title}: ${cleanupError.message}`));
+				Logger.error(`Suite teardown "${title}" failed: ${cleanupError.stack || cleanupError.message}`);
+			}
+		});
+	}
+
+	registerCleanup('Delete quay.io credentials from User Preferences', async function (): Promise<void> {
 		if (!containerRegistryAddAttempted) {
 			return;
 		}
 
-		try {
-			await containerRegistries.deleteContainerRegistry(registryUrl);
-		} catch (e) {
-			containerRegistryDeletionError = e instanceof Error ? e : new Error(String(e));
-			Logger.error(`Failed to delete container registry "${registryUrl}": ${containerRegistryDeletionError}`);
-		}
+		await containerRegistries.deleteContainerRegistry(registryUrl);
 	});
 
-	suiteTeardown('Open dashboard and close all other tabs', async function (): Promise<void> {
+	registerCleanup('Open dashboard and close all other tabs', async function (): Promise<void> {
 		if (workspaceName) {
 			await dashboard.openDashboard();
 			await browserTabsUtil.closeAllTabsExceptCurrent();
 		}
 	});
 
-	suiteTeardown('Stop and delete the workspace by API', async function (): Promise<void> {
+	registerCleanup('Stop and delete the workspace by API', async function (): Promise<void> {
 		if (workspaceName) {
 			await testWorkspaceUtil.stopAndDeleteWorkspaceByName(workspaceName);
 		}
 	});
 
-	suiteTeardown('Unregister running workspace', function (): void {
+	registerCleanup('Unregister running workspace', function (): void {
 		registerRunningWorkspace('');
 	});
 
-	suiteTeardown('Restore CheCluster container run capabilities', function (): void {
+	registerCleanup('Restore CheCluster container run capabilities', function (): void {
 		if (!containerRunCapabilitiesConfigured) {
 			return;
 		}
@@ -216,9 +224,9 @@ podman run --rm "$IMG"
 		expect(restoreResult.code).to.equal(0, 'Failed to restore CheCluster container run capabilities setting');
 	});
 
-	suiteTeardown('Report container registry deletion failure', function (): void {
-		if (containerRegistryDeletionError) {
-			throw containerRegistryDeletionError;
+	suiteTeardown('Report cleanup failures', function (): void {
+		if (cleanupErrors.length > 0) {
+			throw new AggregateError(cleanupErrors, cleanupErrors.map((error: Error): string => error.message).join('\n'));
 		}
 	});
 });
