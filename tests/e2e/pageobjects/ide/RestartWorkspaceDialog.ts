@@ -9,13 +9,14 @@
  **********************************************************************/
 import { inject, injectable } from 'inversify';
 import { CLASSES } from '../../configs/inversify.types';
-import { By, Key, WebElement } from 'selenium-webdriver';
+import { Alert, By, error, Key, ThenableWebDriver, WebElement } from 'selenium-webdriver';
 import { DriverHelper } from '../../utils/DriverHelper';
 import { Logger } from '../../utils/Logger';
 import { TIMEOUT_CONSTANTS } from '../../constants/TIMEOUT_CONSTANTS';
 
 @injectable()
 export class RestartWorkspaceDialog {
+	private static readonly WORKBENCH: By = By.css('.monaco-workbench');
 	private static readonly RESTART_BUTTON: By = By.xpath('//div[@class="dialog-buttons"]//a[text()="Restart"]');
 	private static readonly RESTART_WORKSPACE_BUTTON: By = By.xpath('//div[@class="dialog-buttons"]//a[text()="Restart your workspace"]');
 	private static readonly RESTART_WITH_DEFAULT_DEVFILE_BUTTON: By = By.xpath('//span[text()="Restart with default devfile"]');
@@ -45,6 +46,47 @@ export class RestartWorkspaceDialog {
 		await this.driverHelper.wait(TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING);
 
 		await this.driverHelper.waitAndClick(RestartWorkspaceDialog.RESTART_BUTTON);
+	}
+
+	async restartFromLocalDevfileAndWaitForReload(
+		projectName: string,
+		timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT
+	): Promise<void> {
+		Logger.debug();
+
+		const driver: ThenableWebDriver = this.driverHelper.getDriver();
+		const workbench: WebElement = await driver.findElement(RestartWorkspaceDialog.WORKBENCH);
+		await this.restartFromLocalDevfile(projectName);
+
+		await driver.wait(
+			async (): Promise<boolean> => {
+				try {
+					const alert: Alert = await driver.switchTo().alert();
+					await alert.accept();
+					Logger.info('Accepted the browser Leave site confirmation during workspace restart');
+				} catch (err) {
+					if (!(err instanceof error.NoSuchAlertError)) {
+						throw err;
+					}
+				}
+
+				// only a stale reference proves that the original IDE has unloaded
+				try {
+					await workbench.getTagName();
+					return false;
+				} catch (err) {
+					if (err instanceof error.StaleElementReferenceError) {
+						return true;
+					}
+					if (err instanceof error.UnexpectedAlertOpenError) {
+						return false;
+					}
+					throw err;
+				}
+			},
+			timeout,
+			'The IDE did not unload after restarting the workspace from a local devfile'
+		);
 	}
 
 	async confirmRestartWorkspace(timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT): Promise<void> {
