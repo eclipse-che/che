@@ -8,6 +8,7 @@
 #
 
 name: Build and push Next Che E2E image to quay.io
+run-name: Build and publish images for ${{ github.ref_name }} @ ${{ github.sha }}
 
 on:
   workflow_dispatch:
@@ -44,6 +45,8 @@ jobs:
         docker build -t quay.io/eclipse/che-e2e:next -f build/dockerfiles/Dockerfile .
         docker tag quay.io/eclipse/che-e2e:next quay.io/eclipse/che-e2e:${SHORT_SHA1}
     - name: Push docker images
+      env:
+        SHORT_SHA1: ${{ steps.build.outputs.short_sha1 }}
       run: |
         docker push quay.io/eclipse/che-e2e:next
-        docker push quay.io/eclipse/che-e2e:${{ steps.build.outputs.short_sha1 }}
+        docker push quay.io/eclipse/che-e2e:${SHORT_SHA1}

@@ -8,6 +8,7 @@
 #
 
 name: Build/Publish Next Che E2E Tests to npmjs
+run-name: Publish Che E2E to npm ${{ inputs.release-version || github.ref_name }} @ ${{ github.sha }}
 
 on:
   workflow_dispatch:
@@ -40,13 +41,14 @@ jobs:
     - name: Validate parameters and build type
       shell: bash
       id: dist-tag-eval
+      env:
+        RELEASE_VERSION: ${{ inputs.release-version }}
       run: |
         # check if workflow is triggered manually (release) or via branch push (next build)
         # release will always be performed as workflow_dispatch trigger, while push triggers are for dev/next builds
         # based on this information, we determine the dist-tag for pushing to npmjs
         DIST_TAG=
         if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-          RELEASE_VERSION=${{ github.event.inputs.release-version }}
           if [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "[INFO]" preparing to build and release with version: $RELEASE_VERSION
             # DIST_TAG is not used in make-release.sh, as release version will always be latest anyway
@@ -75,14 +77,29 @@ jobs:
       uses: actions/checkout@v3
       with:
         fetch-depth: 0
+    - name: Display release parameters
+      env:
+        RELEASE_VERSION: ${{ inputs.release-version }}
+        RELEASE_REMAKE: ${{ inputs.release-remake }}
+        REF_NAME: ${{ github.ref_name }}
+        COMMIT_SHA: ${{ github.sha }}
+        TRIGGERED_BY: ${{ github.actor }}
+      run: |
+        echo "=== Release Parameters ==="
+        echo "Release version: ${RELEASE_VERSION}"
+        echo "Release remake: ${RELEASE_REMAKE}"
+        echo "Branch: ${REF_NAME}"
+        echo "Commit SHA: ${COMMIT_SHA}"
+        echo "Triggered by: ${TRIGGERED_BY}"
+        echo "=========================="
     - name: Check existing release tags
       if: github.event_name == 'workflow_dispatch'
       env:
         GITHUB_TOKEN: ${{secrets.CHE_BOT_GITHUB_TOKEN}}
+        RECREATE_TAGS: ${{ inputs.release-remake }}
+        VERSION: ${{ inputs.release-version }}
       run: |
         set +e
-        RECREATE_TAGS=${{ github.event.inputs.release-remake }}
-        VERSION=${{ github.event.inputs.release-version }}
         EXISTING_TAG=$(git ls-remote --exit-code origin refs/tags/${VERSION})
         if [[ -n ${EXISTING_TAG} ]]; then
           if [[ ${RECREATE_TAGS} == "true" ]]; then
@@ -119,13 +136,16 @@ jobs:
         sudo chmod +x /usr/bin/yq
     - name: Perform a release
       if: github.event_name == 'workflow_dispatch'
+      env:
+        GITHUB_TOKEN: ${{ secrets.CHE_BOT_GITHUB_TOKEN }}
+        RELEASE_VERSION: ${{ inputs.release-version }}
       run: |
         git config --global user.name "Mykhailo Kuznietsov"
         git config --global user.email "mkuznets@redhat.com"
         git config --global pull.rebase true
 
-        export GITHUB_TOKEN=${{ secrets.CHE_BOT_GITHUB_TOKEN }}
-        ./make-release.sh --version ${{ github.event.inputs.release-version }}
+        export GITHUB_TOKEN=${GITHUB_TOKEN}
+        ./make-release.sh --version ${RELEASE_VERSION}
     - name: Build and publish next version
       if: github.event_name == 'push'
       run: |
@@ -139,7 +159,7 @@ jobs:
         npm ci && npm run tsc
 
         # uncomment this publishing, when steps below are removed
-        #npm publish ${{ steps.dist-tag-eval.outputs.npm_dist_tag }} 
+        #npm publish --tag ${NPM_DIST_TAG}
 
     # newer npm version is required for Trusted publishing
     # remove the steps of npm below, once build will be updated to newer version
@@ -150,7 +170,9 @@ jobs:
         registry-url: 'https://registry.npmjs.org'
         scope: '@eclipse-che'
     - name: Publish
+      env:
+        NPM_DIST_TAG: ${{ steps.dist-tag-eval.outputs.npm_dist_tag }}
       run: |
         cd tests/e2e
         # --ignore-scripts parameter is needed to prevent recompilation
-        npm publish --ignore-scripts --tag ${{ steps.dist-tag-eval.outputs.npm_dist_tag }} 
+        npm publish --ignore-scripts --tag ${NPM_DIST_TAG}
