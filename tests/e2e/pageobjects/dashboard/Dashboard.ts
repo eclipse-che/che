@@ -239,7 +239,7 @@ export class Dashboard {
 
 	private getEditorDropdownItemLocator(editorName: string): By {
 		return By.xpath(
-			`//li[contains(@data-testid, "editor-dropdown-item")]//button[@role="menuitem"][contains(normalize-space(.), "${editorName}")]`
+			`//li[contains(@data-testid, "editor-dropdown-item")]//button[@role="menuitem"][normalize-space(.)="${editorName}"]`
 		);
 	}
 
