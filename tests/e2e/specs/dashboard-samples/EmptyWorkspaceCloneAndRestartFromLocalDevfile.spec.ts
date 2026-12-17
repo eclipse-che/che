@@ -97,11 +97,10 @@ suite(`Clone a project in ${stackName} and restart from local devfile ${BASE_TES
 	});
 
 	test('Restart workspace from local devfile', async function (): Promise<void> {
-		await restartWorkspaceDialog.restartFromLocalDevfile(projectName);
+		await restartWorkspaceDialog.restartFromLocalDevfileAndWaitForReload(projectName);
 	});
 
 	test('Wait for workspace to restart and open IDE', async function (): Promise<void> {
-		await explorerView.waitWorkbenchSideBarDisappearance(TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_ATTEMPTS);
 		await projectAndFileTests.waitWorkspaceReadinessForCheCodeEditor();
 		await projectAndFileTests.performTrustAuthorDialog();
 	});
