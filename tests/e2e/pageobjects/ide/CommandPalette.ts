@@ -65,7 +65,7 @@ export class CommandPalette {
 		await this.driverHelper.wait(TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING);
 	}
 
-	async waitForDevfileTask(taskName: string, timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT): Promise<void> {
+	async waitForDevfileTask(taskName: string, timeout: number = TIMEOUT_CONSTANTS.TS_WAIT_LOADER_PRESENCE_TIMEOUT): Promise<void> {
 		Logger.debug(`waiting for "${taskName}"`);
 
 		// the task picker snapshots tasks when opened, so reopen it while the devfile commands are being registered

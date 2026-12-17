@@ -50,7 +50,7 @@ export class RestartWorkspaceDialog {
 
 	async restartFromLocalDevfileAndWaitForReload(
 		projectName: string,
-		timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT
+		timeout: number = TIMEOUT_CONSTANTS.TS_WAIT_LOADER_PRESENCE_TIMEOUT
 	): Promise<void> {
 		Logger.debug();
 
@@ -58,6 +58,7 @@ export class RestartWorkspaceDialog {
 		const workbench: WebElement = await driver.findElement(RestartWorkspaceDialog.WORKBENCH);
 		await this.restartFromLocalDevfile(projectName);
 
+		// workspace state lookup can keep the original IDE visible before the restart begins
 		await driver.wait(
 			async (): Promise<boolean> => {
 				try {
