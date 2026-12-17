@@ -10,9 +10,10 @@
 
 export type EditorType = 'vscode' | 'intellij' | 'intellij-toolbox';
 
+export const DEFAULT_EDITOR_NAME: string = 'VS Code - Open Source';
+
 export interface EditorConfig {
 	readonly environmentId: string;
-	readonly xpath: string;
 	readonly name: string;
 	readonly type: EditorType;
 }
@@ -22,8 +23,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'VSCODE_DESKTOP_SSH_EDITOR',
 		{
 			environmentId: 'VSCODE_DESKTOP_SSH_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-code-sshd/latest"]',
-			name: 'VSCode Desktop SSH',
+			name: 'Visual Studio Code (desktop) (SSH)',
 			type: 'vscode'
 		}
 	],
@@ -31,8 +31,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'CLION_EDITOR',
 		{
 			environmentId: 'CLION_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-clion-server/latest"]',
-			name: 'CLion',
+			name: 'JetBrains CLion (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -40,8 +39,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'GOLAND_EDITOR',
 		{
 			environmentId: 'GOLAND_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-goland-server/latest"]',
-			name: 'GoLand',
+			name: 'JetBrains GoLand (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -49,8 +47,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'INTELLIJ_IDEA_EDITOR',
 		{
 			environmentId: 'INTELLIJ_IDEA_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-idea-server/latest"]',
-			name: 'IntelliJ IDEA',
+			name: 'JetBrains IntelliJ IDEA Ultimate (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -58,8 +55,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'PHPSTORM_EDITOR',
 		{
 			environmentId: 'PHPSTORM_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-phpstorm-server/latest"]',
-			name: 'PhpStorm',
+			name: 'JetBrains PhpStorm (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -67,8 +63,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'PYCHARM_EDITOR',
 		{
 			environmentId: 'PYCHARM_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-pycharm-server/latest"]',
-			name: 'PyCharm',
+			name: 'JetBrains PyCharm Professional Edition (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -76,8 +71,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'RIDER_EDITOR',
 		{
 			environmentId: 'RIDER_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-rider-server/latest"]',
-			name: 'Rider',
+			name: 'JetBrains Rider (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -85,8 +79,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'RUBYMINE_EDITOR',
 		{
 			environmentId: 'RUBYMINE_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-rubymine-server/latest"]',
-			name: 'RubyMine',
+			name: 'JetBrains RubyMine (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -94,8 +87,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'WEBSTORM_EDITOR',
 		{
 			environmentId: 'WEBSTORM_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-webstorm-server/latest"]',
-			name: 'WebStorm',
+			name: 'JetBrains WebStorm (desktop)',
 			type: 'intellij'
 		}
 	],
@@ -103,8 +95,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'KIRO_EDITOR',
 		{
 			environmentId: 'KIRO_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-code-sshd-kiro/latest"]',
-			name: 'Kiro',
+			name: 'Kiro (desktop) (SSH)',
 			type: 'vscode'
 		}
 	],
@@ -112,8 +103,7 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'JETBRAINS_SSH_EDITOR',
 		{
 			environmentId: 'JETBRAINS_SSH_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/jetbrains-sshd/latest"]',
-			name: 'JetBrains Toolbox App',
+			name: 'JetBrains Toolbox App (desktop)',
 			type: 'intellij-toolbox'
 		}
 	],
@@ -121,7 +111,6 @@ export const ALL_EDITORS: Map<string, EditorConfig> = new Map([
 		'IBM_BOB_EDITOR',
 		{
 			environmentId: 'IBM_BOB_EDITOR',
-			xpath: '//*[@id="editor-selector-card-che-incubator/che-code-sshd-bob/latest"]',
 			name: 'IBM Bob',
 			type: 'vscode'
 		}

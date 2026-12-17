@@ -161,33 +161,33 @@ export class WorkspaceHandlingTests {
 	}
 
 	async createAndOpenWorkspaceWithSpecificEditorAndSample(
-		editor: string,
+		editorName: string,
 		sampleName: string,
 		xPath: string,
 		polling: number = TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING
 	): Promise<void> {
-		Logger.debug('Create and open workspace with specific Editor and Sample. Sample ' + editor);
-		await this.selectEditor(editor);
+		Logger.debug('Create and open workspace with specific Editor and Sample. Sample ' + editorName);
+		await this.selectEditor(editorName);
 		await this.createWorkspace.clickOnSampleNoEditorSelection(sampleName);
 		await this.waitForControlXpath(xPath, polling);
 	}
 
 	async createAndOpenWorkspaceWithSpecificEditorAndGitUrl(
-		editor: string,
+		editorName: string,
 		sampleUrl: string,
 		xPath: string,
 		polling: number = TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING
 	): Promise<void> {
-		Logger.debug('Create and open workspace with specific Editor and URL. Sample ' + editor);
-		await this.selectEditor(editor);
+		Logger.debug('Create and open workspace with specific Editor and URL. Sample ' + editorName);
+		await this.selectEditor(editorName);
 		await this.createWorkspace.importFromGitUsingUI(sampleUrl);
 		await this.waitForControlXpath(xPath, polling);
 	}
 
-	async selectEditor(editor: string): Promise<void> {
-		Logger.debug('select Editor. Editor: ' + editor);
+	async selectEditor(editorName: string): Promise<void> {
+		Logger.debug('select Editor. Editor: ' + editorName);
 		await this.dashboard.openChooseEditorMenu();
-		await this.dashboard.chooseEditor(editor);
+		await this.dashboard.chooseEditor(editorName);
 	}
 
 	async getTextFromUIElementByXpath(xpath: string): Promise<string> {
