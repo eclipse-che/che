@@ -9,7 +9,7 @@
  **********************************************************************/
 import { inject, injectable } from 'inversify';
 import { CLASSES } from '../../configs/inversify.types';
-import { Alert, By, error, Key, ThenableWebDriver, WebElement } from 'selenium-webdriver';
+import { By, Key, WebElement } from 'selenium-webdriver';
 import { DriverHelper } from '../../utils/DriverHelper';
 import { Logger } from '../../utils/Logger';
 import { TIMEOUT_CONSTANTS } from '../../constants/TIMEOUT_CONSTANTS';
@@ -54,40 +54,9 @@ export class RestartWorkspaceDialog {
 	): Promise<void> {
 		Logger.debug();
 
-		const driver: ThenableWebDriver = this.driverHelper.getDriver();
-		const workbench: WebElement = await driver.findElement(RestartWorkspaceDialog.WORKBENCH);
+		const workbench: WebElement = await this.driverHelper.getDriver().findElement(RestartWorkspaceDialog.WORKBENCH);
 		await this.restartFromLocalDevfile(projectName);
-
-		// workspace state lookup can keep the original IDE visible before the restart begins
-		await driver.wait(
-			async (): Promise<boolean> => {
-				try {
-					const alert: Alert = await driver.switchTo().alert();
-					await alert.accept();
-					Logger.info('Accepted the browser Leave site confirmation during workspace restart');
-				} catch (err) {
-					if (!(err instanceof error.NoSuchAlertError)) {
-						throw err;
-					}
-				}
-
-				// only a stale reference proves that the original IDE has unloaded
-				try {
-					await workbench.getTagName();
-					return false;
-				} catch (err) {
-					if (err instanceof error.StaleElementReferenceError) {
-						return true;
-					}
-					if (err instanceof error.UnexpectedAlertOpenError) {
-						return false;
-					}
-					throw err;
-				}
-			},
-			timeout,
-			'The IDE did not unload after restarting the workspace from a local devfile'
-		);
+		await this.driverHelper.waitStalenessAcceptingAlerts(workbench, timeout);
 	}
 
 	async confirmRestartWorkspace(timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT): Promise<void> {
