@@ -16,6 +16,7 @@ import { TIMEOUT_CONSTANTS } from '../../constants/TIMEOUT_CONSTANTS';
 
 @injectable()
 export class RestartWorkspaceDialog {
+	private static readonly WORKBENCH: By = By.css('.monaco-workbench');
 	private static readonly RESTART_BUTTON: By = By.xpath('//div[@class="dialog-buttons"]//a[text()="Restart"]');
 	private static readonly RESTART_WORKSPACE_BUTTON: By = By.xpath('//div[@class="dialog-buttons"]//a[text()="Restart your workspace"]');
 	private static readonly RESTART_WITH_DEFAULT_DEVFILE_BUTTON: By = By.xpath('//span[text()="Restart with default devfile"]');
@@ -45,6 +46,17 @@ export class RestartWorkspaceDialog {
 		await this.driverHelper.wait(TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING);
 
 		await this.driverHelper.waitAndClick(RestartWorkspaceDialog.RESTART_BUTTON);
+	}
+
+	async restartFromLocalDevfileAndWaitForReload(
+		projectName: string,
+		timeout: number = TIMEOUT_CONSTANTS.TS_WAIT_LOADER_PRESENCE_TIMEOUT
+	): Promise<void> {
+		Logger.debug();
+
+		const workbench: WebElement = await this.driverHelper.getDriver().findElement(RestartWorkspaceDialog.WORKBENCH);
+		await this.restartFromLocalDevfile(projectName);
+		await this.driverHelper.waitStalenessAcceptingAlerts(workbench, timeout);
 	}
 
 	async confirmRestartWorkspace(timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT): Promise<void> {

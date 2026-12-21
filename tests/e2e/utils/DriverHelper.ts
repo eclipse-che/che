@@ -10,7 +10,7 @@
 import { IDriver } from '../driver/IDriver';
 import { inject, injectable } from 'inversify';
 import { TYPES } from '../configs/inversify.types';
-import { Actions, By, error, ThenableWebDriver, until, WebElement } from 'selenium-webdriver';
+import { Actions, Alert, By, error, ThenableWebDriver, until, WebElement } from 'selenium-webdriver';
 import 'reflect-metadata';
 import { Logger } from './Logger';
 import { TIMEOUT_CONSTANTS } from '../constants/TIMEOUT_CONSTANTS';
@@ -44,6 +44,46 @@ export class DriverHelper {
 		Logger.trace(`(${milliseconds} milliseconds)`);
 
 		await this.driver.sleep(milliseconds);
+	}
+
+	async waitStalenessAcceptingAlerts(
+		element: WebElement,
+		timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_PLUGIN_TEST_TIMEOUT
+	): Promise<void> {
+		Logger.trace();
+
+		await this.driver.wait(
+			async (): Promise<boolean> => {
+				try {
+					const alert: Alert = await this.driver.switchTo().alert();
+					const alertText: string = await alert.getText();
+					Logger.info(`Alert detected, text: "${alertText}"`);
+					Logger.debug('Alert accepting');
+					await alert.accept();
+				} catch (err) {
+					if (!(err instanceof error.NoSuchAlertError)) {
+						throw err;
+					}
+				}
+
+				// only a stale reference proves that the original element has unloaded
+				try {
+					await element.getTagName();
+					return false;
+				} catch (err) {
+					if (err instanceof error.StaleElementReferenceError) {
+						return true;
+					}
+					if (err instanceof error.UnexpectedAlertOpenError) {
+						// retry alert handling; the session's unhandled prompt policy still applies to this race
+						return false;
+					}
+					throw err;
+				}
+			},
+			timeout,
+			'The element did not become stale while accepting browser alerts'
+		);
 	}
 
 	async refreshPage(): Promise<void> {
