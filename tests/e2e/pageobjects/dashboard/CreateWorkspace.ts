@@ -53,6 +53,20 @@ export class CreateWorkspace {
 		await this.waitTitleContains('Create Workspace', timeout);
 	}
 
+	async waitSamplePresence(sampleName: string, timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_DASHBOARD_WAIT_TIMEOUT): Promise<boolean> {
+		Logger.debug(`sampleName: "${sampleName}"`);
+
+		const attempts: number = Math.ceil(timeout / TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING);
+		return await this.driverHelper.waitVisibilityBoolean(this.getSampleLocator(sampleName), attempts);
+	}
+
+	async waitSampleAbsence(sampleName: string, timeout: number = TIMEOUT_CONSTANTS.TS_COMMON_DASHBOARD_WAIT_TIMEOUT): Promise<boolean> {
+		Logger.debug(`sampleName: "${sampleName}"`);
+
+		const attempts: number = Math.ceil(timeout / TIMEOUT_CONSTANTS.TS_SELENIUM_DEFAULT_POLLING);
+		return await this.driverHelper.waitDisappearanceBoolean(this.getSampleLocator(sampleName), attempts);
+	}
+
 	async clickOnSampleNoEditorSelection(
 		sampleName: string,
 		timeout: number = TIMEOUT_CONSTANTS.TS_CLICK_DASHBOARD_ITEM_TIMEOUT
