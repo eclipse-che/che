@@ -270,7 +270,7 @@ suite('Check all editors with all samples', function (): void {
 	}
 
 	async function testWorkspaceStartup(
-		editorXpath: string,
+		editorName: string,
 		editorType: EditorType,
 		sampleNameOrUrl: string,
 		isUrl: boolean
@@ -284,14 +284,14 @@ suite('Check all editors with all samples', function (): void {
 
 		if (isUrl) {
 			await workspaceHandlingTests.createAndOpenWorkspaceWithSpecificEditorAndGitUrl(
-				editorXpath,
+				editorName,
 				sampleNameOrUrl,
 				titleXpath,
 				pollingForCheckTitle
 			);
 		} else {
 			await workspaceHandlingTests.createAndOpenWorkspaceWithSpecificEditorAndSample(
-				editorXpath,
+				editorName,
 				sampleNameOrUrl,
 				titleXpath,
 				pollingForCheckTitle
@@ -310,7 +310,7 @@ suite('Check all editors with all samples', function (): void {
 	editorsForCheck.forEach((editor): void => {
 		samplesForCheck.forEach((sampleName): void => {
 			test(`Test start of ${editor.name} with sample: ${sampleName}`, async function (): Promise<void> {
-				await testWorkspaceStartup(editor.xpath, editor.type, sampleName, false);
+				await testWorkspaceStartup(editor.name, editor.type, sampleName, false);
 			});
 		});
 	});
@@ -319,13 +319,13 @@ suite('Check all editors with all samples', function (): void {
 		if (BASE_TEST_CONSTANTS.IS_CLUSTER_DISCONNECTED()) {
 			gitRepoUrlsToCheckAirgap.forEach((url): void => {
 				test(`Test start of ${editor.name} with ubi url: ${url}`, async function (): Promise<void> {
-					await testWorkspaceStartup(editor.xpath, editor.type, url, true);
+					await testWorkspaceStartup(editor.name, editor.type, url, true);
 				});
 			});
 		} else {
 			gitRepoUrlsToCheck.forEach((url): void => {
 				test(`Test start of ${editor.name} with ubi url: ${url}`, async function (): Promise<void> {
-					await testWorkspaceStartup(editor.xpath, editor.type, url, true);
+					await testWorkspaceStartup(editor.name, editor.type, url, true);
 				});
 			});
 		}

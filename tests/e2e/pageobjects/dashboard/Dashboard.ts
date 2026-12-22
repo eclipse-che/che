@@ -43,7 +43,7 @@ export class Dashboard {
 	};
 	private static readonly CONTINUE_WITH_DEFAULT_DEVFILE_BUTTON: By = By.xpath('//button[text()="Continue with default devfile"]');
 	private static readonly OPEN_EXISTING_WORKSPACE_LINK: By = By.xpath('//button[text()="Open the existing workspace"]');
-	private static readonly CHOOSE_EDITOR_MENU: By = By.xpath('//*[@id="accordion-item-selector"]');
+	private static readonly EDITOR_DROPDOWN_TOGGLE: By = By.css('[data-testid="editor-dropdown-toggle"]');
 
 	constructor(
 		@inject(CLASSES.DriverHelper)
@@ -226,15 +226,19 @@ export class Dashboard {
 	}
 
 	async openChooseEditorMenu(timeout: number = TIMEOUT_CONSTANTS.TS_CLICK_DASHBOARD_ITEM_TIMEOUT): Promise<void> {
-		Logger.debug('open "choose Editor" menu');
+		Logger.debug('open "choose Editor" dropdown');
 
-		await this.driverHelper.waitAndClick(Dashboard.CHOOSE_EDITOR_MENU, timeout);
+		await this.driverHelper.waitAndClick(Dashboard.EDITOR_DROPDOWN_TOGGLE, timeout);
 	}
 
-	async chooseEditor(editor: string, timeout: number = TIMEOUT_CONSTANTS.TS_CLICK_DASHBOARD_ITEM_TIMEOUT): Promise<void> {
-		Logger.debug('select Editor. Editor: ' + editor);
+	async chooseEditor(editorName: string, timeout: number = TIMEOUT_CONSTANTS.TS_CLICK_DASHBOARD_ITEM_TIMEOUT): Promise<void> {
+		Logger.debug('select Editor. Editor: ' + editorName);
 
-		await this.driverHelper.waitAndClick(By.xpath(editor), timeout);
+		await this.driverHelper.waitAndClick(this.getEditorDropdownItemLocator(editorName), timeout);
+	}
+
+	private getEditorDropdownItemLocator(editorName: string): By {
+		return By.xpath(`//li[contains(@data-testid, "editor-dropdown-item")]//span[normalize-space(.)="${editorName}"]`);
 	}
 
 	private getAboutMenuItemButtonLocator(text: string): By {
