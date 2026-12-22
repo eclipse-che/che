@@ -76,21 +76,22 @@ export class OcpMainPage {
 		return e2eContainer.get(CLASSES.OcpImportFromGitPage);
 	}
 
-	async openImportFromGitPage(): Promise<OcpImportFromGitPage> {
+	async openImportFromGitPage(projectName: string): Promise<OcpImportFromGitPage> {
 		Logger.debug();
 
 		await this.clickAddToProjectButton();
+		await this.selectProject(projectName);
 		return await this.selectImportFromGitMethod();
 	}
 
 	/**
-	 * prefer Dev Console Add → Import from Git; if that fails , open the import route directly.
+	 * prefer Dev Console Add → select project → Import from Git; if that fails, open the import route directly.
 	 */
-	async openImportFromGitPageWithFallback(importProjectUrl: string): Promise<OcpImportFromGitPage> {
+	async openImportFromGitPageWithFallback(importProjectUrl: string, projectName: string): Promise<OcpImportFromGitPage> {
 		Logger.debug();
 
 		try {
-			return await this.openImportFromGitPage();
+			return await this.openImportFromGitPage(projectName);
 		} catch (err) {
 			Logger.warn(`Import from git via UI failed, navigating to ${importProjectUrl}: ${err}`);
 			await this.browserTabsUtil.navigateTo(importProjectUrl);
@@ -101,9 +102,12 @@ export class OcpMainPage {
 	async selectProject(projectName: string): Promise<void> {
 		Logger.debug();
 
-		await this.driverHelper.waitAndClick(OcpMainPage.SELECT_PROJECT_DROPDOWN);
-		await this.driverHelper.enterValue(OcpMainPage.PROJECT_FILTER_INPUT, projectName);
-		await this.driverHelper.waitAndClick(this.getProjectDropdownItemLocator(projectName));
+		await this.driverHelper.waitAndClick(OcpMainPage.SELECT_PROJECT_DROPDOWN, TIMEOUT_CONSTANTS.TS_SELENIUM_LOAD_PAGE_TIMEOUT);
+		await this.driverHelper.enterValue(OcpMainPage.PROJECT_FILTER_INPUT, projectName, TIMEOUT_CONSTANTS.TS_SELENIUM_LOAD_PAGE_TIMEOUT);
+		await this.driverHelper.waitAndClick(
+			this.getProjectDropdownItemLocator(projectName),
+			TIMEOUT_CONSTANTS.TS_SELENIUM_LOAD_PAGE_TIMEOUT
+		);
 	}
 
 	async clickOnAppLauncherAndDevSpaceItem(): Promise<void> {

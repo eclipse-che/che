@@ -24,7 +24,6 @@ import { OcpApplicationPage } from '../../pageobjects/openshift/OcpApplicationPa
 import { BASE_TEST_CONSTANTS } from '../../constants/BASE_TEST_CONSTANTS';
 import { BrowserTabsUtil } from '../../utils/BrowserTabsUtil';
 import { Dashboard } from '../../pageobjects/dashboard/Dashboard';
-import { TIMEOUT_CONSTANTS } from '../../constants/TIMEOUT_CONSTANTS';
 import { Logger } from '../../utils/Logger';
 import { ShellExecutor } from '../../utils/ShellExecutor';
 import { ShellString } from 'shelljs';
@@ -99,14 +98,13 @@ suite(`DevConsole Integration ${BASE_TEST_CONSTANTS.TEST_ENVIRONMENT}`, function
 
 	loginTests.loginIntoOcpConsole();
 
-	test('Select test project and Developer role on DevConsole', async function (): Promise<void> {
+	test('Select Developer role on DevConsole', async function (): Promise<void> {
 		parentGUID = await browserTabsUtil.getCurrentWindowHandle();
 		await ocpMainPage.selectDeveloperRole();
-		await ocpMainPage.selectProject(projectName);
 	});
 
 	test('Open import from git project page', async function (): Promise<void> {
-		ocpImportPage = await ocpMainPage.openImportFromGitPageWithFallback(importProjectUrl);
+		ocpImportPage = await ocpMainPage.openImportFromGitPageWithFallback(importProjectUrl, projectName);
 	});
 
 	test('Fill and submit import data', async function (): Promise<void> {
@@ -122,11 +120,7 @@ suite(`DevConsole Integration ${BASE_TEST_CONSTANTS.TEST_ENVIRONMENT}`, function
 	});
 
 	test('Login', async function (): Promise<void> {
-		try {
-			await dashboard.waitLoader(TIMEOUT_CONSTANTS.TS_WAIT_LOADER_PRESENCE_TIMEOUT);
-		} catch (e) {
-			await loginTests.loginIntoChe();
-		}
+		await loginTests.loginIntoChe();
 	});
 
 	test('Obtain workspace name from workspace loader page', async function (): Promise<void> {
@@ -163,22 +157,7 @@ suite(`DevConsole Integration ${BASE_TEST_CONSTANTS.TEST_ENVIRONMENT}`, function
 		await dashboard.waitPage();
 	});
 
-	suiteTeardown('Delete project using ocp', function (): void {
-		kubernetesCommandLineToolsExecutor.workspaceName =
-			WorkspaceHandlingTests.getWorkspaceName() !== '' ? WorkspaceHandlingTests.getWorkspaceName() : 'spring-music';
-		try {
-			kubernetesCommandLineToolsExecutor.deleteDevWorkspace();
-		} catch (err) {
-			Logger.error(`Error while deleting workspace: ${err}`);
-		}
-		try {
-			kubernetesCommandLineToolsExecutor.deleteProject(projectName);
-		} catch (err) {
-			Logger.error(`Cannot delete the project: ${err}`);
-		}
-	});
-
-	// restore original console configuration
+	// restore first so a failure in another teardown cannot skip console restoration.
 	suiteTeardown('Restore Developer perspective configuration', function (): void {
 		if (BASE_TEST_CONSTANTS.OCP_VERSION && satisfies(BASE_TEST_CONSTANTS.OCP_VERSION, '>=4.19') && developerPerspectiveWasEnabled) {
 			Logger.info('Restoring Developer perspective to disabled state');
@@ -192,6 +171,21 @@ suite(`DevConsole Integration ${BASE_TEST_CONSTANTS.TEST_ENVIRONMENT}`, function
 			} else {
 				Logger.warn(`Failed to restore developer perspective: ${restoreResult.stderr}`);
 			}
+		}
+	});
+
+	suiteTeardown('Delete project using ocp', function (): void {
+		kubernetesCommandLineToolsExecutor.workspaceName =
+			WorkspaceHandlingTests.getWorkspaceName() !== '' ? WorkspaceHandlingTests.getWorkspaceName() : 'spring-music';
+		try {
+			kubernetesCommandLineToolsExecutor.deleteDevWorkspace();
+		} catch (err) {
+			Logger.error(`Error while deleting workspace: ${err}`);
+		}
+		try {
+			kubernetesCommandLineToolsExecutor.deleteProject(projectName);
+		} catch (err) {
+			Logger.error(`Cannot delete the project: ${err}`);
 		}
 	});
 
