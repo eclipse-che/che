@@ -22,7 +22,10 @@ export class ShellExecutor {
 		return this.executeCommand(`curl -k ${link}`);
 	}
 
-	executeCommand(command: string): ShellString {
+	executeCommand(command: string, options: { silent?: boolean } = {}): ShellString {
+		if (options.silent) {
+			return exec(command, { silent: true });
+		}
 		Logger.debug(command);
 		return exec(command);
 	}
