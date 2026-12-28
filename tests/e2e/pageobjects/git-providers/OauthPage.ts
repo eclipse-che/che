@@ -37,14 +37,14 @@ export class OauthPage {
 					OauthPage.LOGIN_FORM = By.id('j_username');
 					OauthPage.PASSWORD_FORM = By.id('j_password');
 					OauthPage.APPROVE_BUTTON = By.id('approve');
-					OauthPage.SUBMIT_BUTTON = By.id('submit');
+					OauthPage.SUBMIT_BUTTON = By.id('login-button');
 					OauthPage.DENY_ACCESS_BUTTON = By.id('deny');
 				}
 				break;
 			case GitProviderType.BITBUCKET_SERVER_OAUTH2:
 				{
-					OauthPage.LOGIN_FORM = By.id('j_username');
-					OauthPage.PASSWORD_FORM = By.id('j_password');
+					OauthPage.LOGIN_FORM = By.id('username-field');
+					OauthPage.PASSWORD_FORM = By.id('password-field');
 					OauthPage.APPROVE_BUTTON = By.xpath('//span[text()="Allow"]');
 					OauthPage.SUBMIT_BUTTON = By.id('submit');
 					OauthPage.DENY_ACCESS_BUTTON = By.xpath('//span[text()="Deny"]');
