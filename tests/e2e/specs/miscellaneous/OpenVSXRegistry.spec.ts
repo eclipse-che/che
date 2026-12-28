@@ -8,6 +8,8 @@
  * SPDX-License-Identifier: EPL-2.0
  **********************************************************************/
 import { expect } from 'chai';
+import axios from 'axios';
+import { spawn, ChildProcess } from 'child_process';
 import { ShellString } from 'shelljs';
 import { e2eContainer } from '../../configs/inversify.config';
 import { CLASSES } from '../../configs/inversify.types';
@@ -53,6 +55,7 @@ suite('Publish extensions to the initially empty OpenVSX operand', function (): 
 	];
 	const publishingTimeout: number = 600000;
 	let workspaceName: string = '';
+	let workspaceUid: string = '';
 	let workspaceNamespace: string = '';
 	let originalWorkspaceUids: string[] = [];
 	let workspaceCreationAttempted: boolean = false;
@@ -67,6 +70,41 @@ suite('Publish extensions to the initially empty OpenVSX operand', function (): 
 		expect(result.code, result.stderr).to.equal(0);
 		const workspaces: { items: TestWorkspace[] } = JSON.parse(result.stdout);
 		return workspaces.items;
+	}
+
+	async function deleteWorkspaceWithUid(name: string, uid: string): Promise<void> {
+		// the proxy uses the current kubeconfig and binds to an available localhost port.
+		const proxy: ChildProcess = spawn('oc', ['proxy', '--address=127.0.0.1', '--port=0']);
+		try {
+			const port: number = await new Promise<number>((resolve, reject): void => {
+				let output: string = '';
+				const timeout: NodeJS.Timeout = setTimeout((): void => reject(new Error('Timed out starting oc proxy')), 15000);
+				proxy.once('error', (err: Error): void => {
+					clearTimeout(timeout);
+					reject(err);
+				});
+				proxy.once('exit', (code: number | null): void => {
+					clearTimeout(timeout);
+					reject(new Error(`oc proxy exited: ${code}`));
+				});
+				proxy.stdout!.on('data', (chunk: Buffer): void => {
+					output += chunk.toString();
+					const match: RegExpMatchArray | null = output.match(/Starting to serve on 127\.0\.0\.1:(\d+)/);
+					if (match) {
+						clearTimeout(timeout);
+						resolve(Number(match[1]));
+					}
+				});
+			});
+			const path: string = `/apis/workspace.devfile.io/v1alpha2/namespaces/${encodeURIComponent(workspaceNamespace)}/devworkspaces/${encodeURIComponent(name)}`;
+			await axios.delete(`http://127.0.0.1:${port}${path}`, {
+				data: { apiVersion: 'v1', kind: 'DeleteOptions', preconditions: { uid } },
+				proxy: false,
+				timeout: 30000
+			});
+		} finally {
+			proxy.kill();
+		}
 	}
 
 	// configure the registry once; suiteTeardown restores the saved state even if a later test fails.
@@ -136,7 +174,7 @@ suite('Publish extensions to the initially empty OpenVSX operand', function (): 
 		// workspaces belong to the logged-in user's namespace, which differs from the Dev Spaces namespace.
 		const workspacesApiUrl: string = await apiUrlResolver.getWorkspacesApiUrl();
 		workspaceNamespace = workspacesApiUrl.split('/namespace/')[1].split('/')[0];
-		// record existing workspaces before creation, so cleanup can find ours even if startup fails.
+		// record existing UIDs so a pre-existing workspace cannot be claimed by this test.
 		originalWorkspaceUids = getWorkspaces().map((workspace: TestWorkspace): string => workspace.metadata.uid);
 		workspaceCreationAttempted = true;
 		await workspaceHandlingTests.createAndOpenWorkspaceFromGitRepository(
@@ -145,6 +183,12 @@ suite('Publish extensions to the initially empty OpenVSX operand', function (): 
 		await workspaceHandlingTests.obtainWorkspaceNameFromStartingPage();
 		workspaceName = WorkspaceHandlingTests.getWorkspaceName();
 		expect(workspaceName, 'Workspace name was not detected').not.empty;
+		const workspace: TestWorkspace | undefined = getWorkspaces().find(
+			(item: TestWorkspace): boolean => item.metadata.name === workspaceName
+		);
+		expect(workspace, `Workspace ${workspaceName} was not found`).not.undefined;
+		expect(originalWorkspaceUids, 'The test must create a new workspace').not.to.include(workspace!.metadata.uid);
+		workspaceUid = workspace!.metadata.uid;
 		registerRunningWorkspace(workspaceName);
 		await projectAndFileTests.waitWorkspaceReadinessForCheCodeEditor();
 		await projectAndFileTests.performTrustDialogs();
@@ -172,24 +216,30 @@ suite('Publish extensions to the initially empty OpenVSX operand', function (): 
 				failures.push(new Error(`${title}: ${err instanceof Error ? err.message : String(err)}`));
 			}
 		};
-		await attempt('Delete only workspaces created by this test', async (): Promise<void> => {
+		await attempt('Delete the test workspace', async (): Promise<void> => {
 			if (workspaceCreationAttempted) {
-				// also finds a workspace if creation failed before its name appeared in the UI.
-				for (const workspace of getWorkspaces().filter(
-					(item: TestWorkspace): boolean => !originalWorkspaceUids.includes(item.metadata.uid)
-				)) {
-					await attempt(`Delete ${workspace.metadata.name}`, (): void => {
-						const result: ShellString = shellExecutor.executeCommand(
-							`oc --request-timeout=30s delete devworkspace ${workspace.metadata.name} -n ${workspaceNamespace} --ignore-not-found=true --timeout=120s`,
-							{ silent: true }
-						);
-						expect(result.code, result.stderr).to.equal(0);
-					});
+				if (!workspaceUid) {
+					throw new Error('Cannot identify the test workspace for cleanup; check for a workspace created during startup');
+				}
+				const workspace: TestWorkspace | undefined = getWorkspaces().find(
+					(item: TestWorkspace): boolean => item.metadata.uid === workspaceUid
+				);
+				if (workspace) {
+					// the UID precondition prevents deletion if a different workspace takes the same name.
+					await deleteWorkspaceWithUid(workspaceName, workspaceUid);
+					await driverHelper.getDriver().wait(
+						async (): Promise<boolean> => {
+							await driverHelper.wait(2000);
+							return !getWorkspaces().some((item: TestWorkspace): boolean => item.metadata.uid === workspaceUid);
+						},
+						120000,
+						'Test workspace was not deleted'
+					);
 				}
 				expect(
-					getWorkspaces().every((workspace: TestWorkspace): boolean => originalWorkspaceUids.includes(workspace.metadata.uid)),
+					getWorkspaces().some((item: TestWorkspace): boolean => item.metadata.uid === workspaceUid),
 					'Test workspace was not deleted'
-				).true;
+				).false;
 			}
 		});
 		await attempt('Unregister the workspace', (): void => registerRunningWorkspace(''));
