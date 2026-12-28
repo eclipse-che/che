@@ -8,13 +8,10 @@
  * SPDX-License-Identifier: EPL-2.0
  **********************************************************************/
 import { expect } from 'chai';
-import { By, error, WebElement } from 'selenium-webdriver';
 import { ShellString } from 'shelljs';
 import { e2eContainer } from '../../configs/inversify.config';
 import { CLASSES } from '../../configs/inversify.types';
 import { FACTORY_TEST_CONSTANTS } from '../../constants/FACTORY_TEST_CONSTANTS';
-import { TIMEOUT_CONSTANTS } from '../../constants/TIMEOUT_CONSTANTS';
-import { CheCodeLocatorLoader } from '../../pageobjects/ide/CheCodeLocatorLoader';
 import { ExtensionsView } from '../../pageobjects/ide/ExtensionsView';
 import { LoginTests } from '../../tests-library/LoginTests';
 import { ProjectAndFileTests } from '../../tests-library/ProjectAndFileTests';
@@ -40,7 +37,6 @@ suite('Publish extensions to the initially empty OpenVSX operand', function (): 
 	const workspaceHandlingTests: WorkspaceHandlingTests = e2eContainer.get(CLASSES.WorkspaceHandlingTests);
 	const projectAndFileTests: ProjectAndFileTests = e2eContainer.get(CLASSES.ProjectAndFileTests);
 	const extensionsView: ExtensionsView = e2eContainer.get(CLASSES.ExtensionsView);
-	const locatorLoader: CheCodeLocatorLoader = e2eContainer.get(CLASSES.CheCodeLocatorLoader);
 	const apiUrlResolver: ApiUrlResolver = e2eContainer.get(CLASSES.ApiUrlResolver);
 	const registryTestUtil: RegistryTestUtil = new RegistryTestUtil(shellExecutor, driverHelper);
 	// source is the ConfigMap entry; id and title identify the same extension in the editor.
@@ -159,59 +155,8 @@ suite('Publish extensions to the initially empty OpenVSX operand', function (): 
 	// the callbacks run later, after the workspace-start test above, and each gets its own report result.
 	for (const extension of extensions) {
 		test(`Find ${extension.id} in the editor Extensions view`, async function (): Promise<void> {
-			const view: WebElement = await driverHelper.waitVisibility(By.css('.extensions-viewlet'));
-			const searchEditor: WebElement = await view.findElement(By.css('.monaco-editor[data-uri="extensions:searchinput"]'));
-			const searchText: WebElement = await searchEditor.findElement(By.css('.view-lines'));
-			// the clear button resets Monaco's search model reliably with native text input enabled.
-			if ((await searchText.getAttribute('textContent')).trim()) {
-				await view.findElement(By.css('[aria-label="Clear Extensions Search Results"]')).click();
-				await driverHelper
-					.getDriver()
-					.wait(
-						async (): Promise<boolean> => (await searchText.getAttribute('textContent')).trim() === '',
-						TIMEOUT_CONSTANTS.TS_DIALOG_WINDOW_DEFAULT_TIMEOUT,
-						'The previous Extensions search query was not cleared'
-					);
-			}
-			// clicking the visible editor gives its native text input focus.
-			await searchEditor.click();
-			const activeField: WebElement = await driverHelper.getDriver().switchTo().activeElement();
-			expect(await activeField.getAttribute('aria-label'), 'The Extensions search input was not focused').to.equal(
-				'Search Extensions in Marketplace'
-			);
-			// search by exact extension ID to avoid matching similarly named marketplace entries.
-			const query: string = `@id:${extension.id}`;
-			await driverHelper.getDriver().actions().sendKeys(query).perform();
-			// read Monaco's rendered text because the native editor has no regular input value to check.
-			await driverHelper
-				.getDriver()
-				.wait(
-					async (): Promise<boolean> => (await searchText.getAttribute('textContent')).replace(/\s/g, '') === query,
-					TIMEOUT_CONSTANTS.TS_DIALOG_WINDOW_DEFAULT_TIMEOUT,
-					`The Extensions search editor did not receive ${query}`
-				);
-			await driverHelper.getDriver().wait(
-				async (): Promise<boolean> => {
-					try {
-						const titles: WebElement[] = await view.findElements(
-							locatorLoader.webCheCodeLocators.ExtensionsViewSection.itemTitle
-						);
-						for (const title of titles) {
-							if ((await title.getText()).includes(extension.title)) {
-								return true;
-							}
-						}
-					} catch (err) {
-						// new search results replace the old rows; retry if a row disappears while reading it.
-						if (!(err instanceof error.StaleElementReferenceError)) {
-							throw err;
-						}
-					}
-					return false;
-				},
-				TIMEOUT_CONSTANTS.TS_FIND_EXTENSION_TEST_TIMEOUT,
-				`Published extension ${extension.id} is not available in the Extensions view`
-			);
+			await extensionsView.searchExtensionById(extension.id);
+			await extensionsView.waitForExtensionInSearchResults(extension.title);
 		});
 	}
 
